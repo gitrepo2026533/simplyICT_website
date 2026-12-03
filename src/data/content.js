@@ -1,7 +1,7 @@
 import {
   ServerCog, Globe, Network, ShieldCheck, Cloud, Wrench, Compass, Users, Code2, Gauge, ShoppingCart,
   HardDrive, Router, Monitor, Wifi, Sparkles, Bot, Workflow, BarChart3, Lock, BrainCircuit, Handshake,
-  HeartHandshake, MapPin, Radar, Info, UsersRound,
+  HeartHandshake, MapPin, Radar, Info,
 } from 'lucide-react'
 
 export const CONTACT = {
@@ -60,10 +60,6 @@ export const NAV = [
   {
     label: 'About',
     href: '/about-us',
-    items: [
-      { label: 'About Us', href: '/about-us', desc: '30+ years of experience', icon: Info },
-      { label: 'Our Team', href: '/our-team', desc: 'Meet the people behind the support', icon: UsersRound },
-    ],
   },
   { label: 'Contact', href: '/contact-us' },
 ]

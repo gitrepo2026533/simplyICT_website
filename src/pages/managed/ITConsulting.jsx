@@ -229,7 +229,6 @@ const PAGE = {
       'Vendor & procurement guidance',
       'Project scoping & oversight',
       'Plain-English reporting for leadership',
-      'Annual roadmap refresh',
     ],
     chip: 'Every IT dollar working',
     img: imgChecklist,

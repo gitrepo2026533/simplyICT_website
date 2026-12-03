@@ -95,7 +95,6 @@ const COLS = [
     h: 'Company',
     links: [
       { label: 'About Us', href: '/about-us' },
-      { label: 'Our Team', href: '/our-team' },
       { label: 'Contact Us', href: '/contact-us' },
     ],
   },
@@ -103,7 +102,7 @@ const COLS = [
     h: 'Legal',
     links: [
       { label: 'Privacy Policy', href: '/privacy-policy' },
-      { label: 'Terms of Service', href: '/#top' },
+      { label: 'Terms of Service', href: '/terms-of-service' },
     ],
   },
 ]

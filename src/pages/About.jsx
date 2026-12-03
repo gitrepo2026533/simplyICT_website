@@ -104,17 +104,13 @@ function Story() {
             <Reveal delay={0.1}>
               <div className="mt-6 space-y-4 text-[17px] leading-relaxed text-muted">
                 <p>
-                  Simply ICT was founded on a simple idea: technology should serve people, not the other way around. For
-                  over three decades we’ve delivered IT support, web solutions and infrastructure to businesses across
-                  Australia.
+                  Simply ICT was founded on a simple belief: technology should serve people, not the other way around. For three decades we’ve delivered reliable IT support, web solutions and infrastructure to businesses across Australia.
                 </p>
                 <p>
-                  What sets us apart is how we work. We partner with you on a long-term technology strategy focused on
-                  measurable business results — explained in terms anyone can follow.
+                  What sets us apart is how we work. We don’t just fix problems — we partner with clients to build long-term technology strategies that drive real business outcomes, explained in language everyone understands.
                 </p>
                 <p>
-                  Today we support hundreds of Australian businesses with managed IT, web development, hardware
-                  procurement and strategic consulting.
+                  Today we support hundreds of Australian businesses with managed IT services, web development, hardware procurement and strategic consulting. Wherever your technology goes next, we’ll be with you.
                 </p>
               </div>
             </Reveal>

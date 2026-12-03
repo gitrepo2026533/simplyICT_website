@@ -196,7 +196,6 @@ const PAGE = {
       'Security & compliance reviews',
       'Cloud & Microsoft 365 administration',
       'Documentation & knowledge transfer',
-      'Monthly review with your IT lead',
     ],
     chip: 'Your team + our specialists',
     img: imgChecklist,

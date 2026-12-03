@@ -251,7 +251,6 @@ const PAGE = {
       'Site maintenance visits',
       'Emergency call-outs',
       'Moves, upgrades & project days',
-      'Cabling, switching & Wi-Fi checks',
     ],
     chip: 'Urgent — within 4 hours',
     img: imgChecklist,

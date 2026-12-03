@@ -169,14 +169,13 @@ const PAGE = {
   checklist: {
     eyebrow: 'In the box',
     title: 'What a maintenance plan covers',
-    text: 'Everything below is included every month — and we will move your existing site across for you.',
+    text: 'Everything below is included every month.',
     items: [
       'WordPress & plugin updates',
       'Daily backups (30-day retention)',
       'Uptime & security monitoring',
       'Performance optimisation',
       'Malware removal & recovery',
-      'Migration of your current site',
     ],
     chip: 'Daily backups',
     img: imgChecklist,

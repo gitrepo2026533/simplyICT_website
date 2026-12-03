@@ -217,14 +217,13 @@ const PAGE = {
   checklist: {
     eyebrow: 'In the box',
     title: 'What cloud services covers',
-    text: 'From the first inventory to the ongoing management, with the licensing reviewed as you grow.',
+    text: 'From the first inventory to the ongoing management.',
     items: [
       'Microsoft 365 setup & migrations',
       'Azure & hybrid infrastructure',
       'Email & data migrations',
       'Cloud backup & recovery',
       'Ongoing cloud management',
-      'Licence & cost reviews',
     ],
     chip: 'Microsoft 365 · Azure',
     img: imgChecklist,

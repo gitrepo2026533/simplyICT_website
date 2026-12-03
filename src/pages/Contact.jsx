@@ -166,6 +166,7 @@ function RobotCheck({ state, onChange, invalid, errorId }) {
             onChange={onChange}
             aria-invalid={invalid || undefined}
             aria-describedby={errorId}
+            aria-required="true"
             className="peer absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-[8px] border border-line bg-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/45 focus-visible:ring-offset-2"
           />
           {checking && (
@@ -185,7 +186,7 @@ function RobotCheck({ state, onChange, invalid, errorId }) {
             </>
           )}
         </span>
-        <span className="text-[15px] font-medium text-ink">I’m not a robot</span>
+        <span className="text-[15px] font-medium text-ink">I’m not a robot <span className="text-red-500" aria-hidden="true">*</span></span>
       </label>
 
       <span className="flex shrink-0 flex-col items-center gap-0.5">
@@ -380,13 +381,13 @@ function MessageForm() {
             {/* fields */}
             <div className="mt-9 grid gap-x-8 gap-y-1 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label htmlFor="c-name" className="sr-only">Your name</label>
-                <input id="c-name" autoComplete="name" value={values.name} onChange={set('name')} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'c-name-err' : undefined} className={`${field} ${errors.name ? '!border-red-400' : ''}`} placeholder="Name" />
+                <label htmlFor="c-name" className="sr-only">Your name (required)</label>
+                <input id="c-name" required autoComplete="name" value={values.name} onChange={set('name')} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'c-name-err' : undefined} className={`${field} ${errors.name ? '!border-red-400' : ''}`} placeholder="Name *" />
                 {errors.name && <p id="c-name-err" className="mt-1.5 text-[13px] text-red-500">{errors.name}</p>}
               </div>
               <div>
-                <label htmlFor="c-email" className="sr-only">Your email</label>
-                <input id="c-email" type="email" autoComplete="email" value={values.email} onChange={set('email')} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'c-email-err' : undefined} className={`${field} ${errors.email ? '!border-red-400' : ''}`} placeholder="Email" />
+                <label htmlFor="c-email" className="sr-only">Your email (required)</label>
+                <input id="c-email" required type="email" autoComplete="email" value={values.email} onChange={set('email')} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'c-email-err' : undefined} className={`${field} ${errors.email ? '!border-red-400' : ''}`} placeholder="Email *" />
                 {errors.email && <p id="c-email-err" className="mt-1.5 text-[13px] text-red-500">{errors.email}</p>}
               </div>
               <div>
@@ -398,8 +399,8 @@ function MessageForm() {
                 <input id="c-company" autoComplete="organization" value={values.company} onChange={set('company')} className={field} placeholder="Your company name" />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="c-message" className="sr-only">Your message</label>
-                <textarea id="c-message" rows={4} value={values.message} onChange={set('message')} aria-invalid={!!errors.message} aria-describedby={errors.message ? 'c-message-err' : undefined} className={`${field} resize-y ${errors.message ? '!border-red-400' : ''}`} placeholder="Please tell us what you need…" />
+                <label htmlFor="c-message" className="sr-only">Your message (required)</label>
+                <textarea id="c-message" required rows={4} value={values.message} onChange={set('message')} aria-invalid={!!errors.message} aria-describedby={errors.message ? 'c-message-err' : undefined} className={`${field} resize-y ${errors.message ? '!border-red-400' : ''}`} placeholder="Please tell us what you need… *" />
                 {errors.message && <p id="c-message-err" className="mt-1.5 text-[13px] text-red-500">{errors.message}</p>}
               </div>
             </div>
@@ -555,7 +556,6 @@ function MapBlock() {
 const FAQS = [
   { q: 'How quickly will you get back to me?', a: 'We respond to every enquiry within one business day — often the same day. If it’s urgent, call us on 07 5329 7997 during business hours.' },
   { q: 'Is the first consultation really free?', a: 'Yes. We’ll talk through your goals and current setup with no cost and no obligation, then give you honest recommendations.' },
-  { q: 'Do you only work with businesses in North Lakes?', a: 'No. We’re based in North Lakes, QLD, but we support businesses right across Australia, with on-site visits where they’re needed.' },
   { q: 'Can you work alongside our existing IT person or provider?', a: 'Absolutely. Our co-managed IT service adds specialist skills, extra capacity and after-hours cover to the team you already have.' },
   { q: 'I’m an existing client with an urgent issue — what should I do?', a: 'Call us directly so we can prioritise it straight away. On-site support has guaranteed response times, with urgent issues attended within 4 hours.' },
 ]

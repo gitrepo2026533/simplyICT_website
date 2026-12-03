@@ -257,14 +257,13 @@ const PAGE = {
   checklist: {
     eyebrow: 'In the box',
     title: 'What managed cybersecurity includes',
-    text: 'Standard with every managed security engagement, reported back to you every month.',
+    text: 'Standard with every managed security engagement.',
     items: [
       'Endpoint & email protection',
       '24/7 monitoring & patching',
       'Security audits & staff guidance',
       'Backups with tested restores',
       'Incident response support',
-      'Monthly security reporting',
     ],
     chip: 'Layered protection',
     img: imgChecklist,

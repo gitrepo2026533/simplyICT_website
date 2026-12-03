@@ -27,9 +27,10 @@ import Automation from './pages/ai/Automation'
 import DataInsights from './pages/ai/DataInsights'
 import AiGovernance from './pages/ai/AiGovernance'
 import About from './pages/About'
-import OurTeam from './pages/OurTeam'
+// import OurTeam from './pages/OurTeam'
 import Contact from './pages/Contact'
 import PrivacyPolicy from './pages/PrivacyPolicy'
+import TermsOfService from './pages/TermsOfService'
 import NotFound from './pages/NotFound'
 import { Footer } from './sections/CTAFooter'
 import { useRoute, useRouteScroll } from './lib/router'
@@ -207,15 +208,7 @@ const PAGES = [
         'Australian-owned and based in North Lakes, QLD, Simply ICT has helped businesses use technology to grow, compete and succeed for over 30 years.',
     },
   },
-  {
-    path: '/our-team',
-    Component: OurTeam,
-    meta: {
-      title: 'Our Team | The People Behind Simply ICT',
-      description:
-        'Meet the Simply ICT team — decades of combined experience across managed IT, web development, cybersecurity and cloud, based in North Lakes, QLD.',
-    },
-  },
+  // Our Team page temporarily hidden.
   {
     path: '/ai-services/ai-strategy',
     Component: AiStrategy,
@@ -289,6 +282,15 @@ const PAGES = [
       title: 'Privacy Policy | Simply ICT',
       description:
         'How Simply ICT collects, uses and protects your personal information, in plain English — your rights of access and correction, and how to raise a concern.',
+    },
+  },
+  {
+    path: '/terms-of-service',
+    Component: TermsOfService,
+    solidNav: true,
+    meta: {
+      title: 'Terms of Service | Simply ICT',
+      description: 'Terms covering Simply ICT services, quotes, responsibilities, payments, intellectual property, liability and termination.',
     },
   },
   {

@@ -194,7 +194,6 @@ const PAGE = {
       'Technical SEO & schema',
       'Speed & Core Web Vitals',
       'Monthly reports & recommendations',
-      'Google Business Profile tuning',
     ],
     chip: 'Get found first',
     img: imgChecklist,

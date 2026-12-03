@@ -196,7 +196,6 @@ const PAGE = {
       'Shipping & tax configuration',
       'Training for your team',
       'Ongoing maintenance & support',
-      'Sales reporting you can read',
     ],
     chip: 'Secure payments',
     img: imgChecklist,
