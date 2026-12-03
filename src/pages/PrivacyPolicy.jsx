@@ -43,7 +43,7 @@ const SECTIONS = [
     nav: 'Sharing',
     title: 'Sharing',
     body: [
-      'We only disclose personal information where needed to deliver our services (for example, to our hosting or software providers), where you ask us to, or where the law requires it. We do not send your information overseas unless necessary to provide a service you requested.',
+      'We only disclose personal information where needed to deliver our services (for example, to our hosting or software providers), where you ask us to, or where the law requires it. The contact form uses Google reCAPTCHA to detect automated submissions. Google may process device and browser information for this purpose, including outside Australia, under its privacy terms.',
     ],
   },
   {

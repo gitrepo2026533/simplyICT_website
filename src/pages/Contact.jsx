@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowUpRight, CalendarCheck, Check, FileText, Mail, MapPin, MessageSquareReply, Minus, Navigation, Phone,
-  Plus, Send, ShieldCheck,
+  Plus, Send,
 } from 'lucide-react'
 import { PageHero } from '../components/ServicePage'
 import { BlurText, Counter, EASE, Eyebrow, Reveal, ScrollProgress } from '../components/ui'
@@ -16,10 +16,11 @@ import teamImg from '../assets/team/hero.jpg'
    plus: live open/closed status, what happens next, map and FAQ.
    ───────────────────────────────────────────────────────────── */
 
-/* Where the form posts. Leave empty to fall back to opening the visitor's
-   email app with the message pre-filled (nothing is lost, nothing is faked).
-   Set to your form handler URL (e.g. Formspree, a WordPress endpoint) to send directly. */
-const FORM_ENDPOINT = ''
+const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || ''
+let recaptchaScriptPromise
+
+const isLocalCaptchaBypass = () =>
+  import.meta.env.DEV && ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname)
 
 const DIRECTIONS = 'https://www.google.com/maps/search/?api=1&query=North+Lakes+QLD+4509+Australia'
 const MAP_EMBED = 'https://www.google.com/maps?q=North+Lakes+QLD+4509+Australia&z=13&output=embed'
@@ -143,56 +144,89 @@ function Details() {
   )
 }
 
-/* ───────── "I'm not a robot" check ─────────
-   A plain tick-box gate: nothing to read, nothing to type. Together with the
-   honeypot fields in the form it turns away the drive-by bots. There is no
-   third-party script and no site key, so nothing about the visitor leaves the
-   page — equally, there is no server-side proof, which a static site has
-   nowhere to run. */
-function RobotCheck({ state, onChange, invalid, errorId }) {
-  const checking = state === 'checking'
-  const verified = state === 'verified'
+function loadGoogleRecaptcha() {
+  if (window.grecaptcha && window.grecaptcha.render) {
+    return Promise.resolve(window.grecaptcha)
+  }
+
+  if (!recaptchaScriptPromise) {
+    recaptchaScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = 'https://www.google.com/recaptcha/api.js?render=explicit'
+      script.async = true
+      script.defer = true
+      script.onload = () => window.grecaptcha.ready(() => resolve(window.grecaptcha))
+      script.onerror = () => {
+        recaptchaScriptPromise = undefined
+        reject(new Error('Google reCAPTCHA failed to load'))
+      }
+      document.head.appendChild(script)
+    })
+  }
+
+  return recaptchaScriptPromise
+}
+
+function GoogleCaptcha({ id, onTokenChange, invalid, errorId }) {
+  const containerRef = useRef(null)
+  const onTokenChangeRef = useRef(onTokenChange)
+  const [loadError, setLoadError] = useState('')
+  const [loading, setLoading] = useState(true)
+  onTokenChangeRef.current = onTokenChange
+
+  useEffect(() => {
+    let active = true
+    if (isLocalCaptchaBypass()) {
+      setLoading(false)
+      return () => { active = false }
+    }
+
+    if (!RECAPTCHA_SITE_KEY) {
+      setLoadError('Google reCAPTCHA is not configured.')
+      setLoading(false)
+      return () => { active = false }
+    }
+
+    loadGoogleRecaptcha()
+      .then((grecaptcha) => {
+        if (!active || !containerRef.current) return
+        grecaptcha.render(containerRef.current, {
+          sitekey: RECAPTCHA_SITE_KEY,
+          callback: (token) => {
+            onTokenChangeRef.current(token)
+            setLoadError('')
+          },
+          'expired-callback': () => onTokenChangeRef.current(''),
+          'error-callback': () => {
+            onTokenChangeRef.current('')
+            setLoadError('Google reCAPTCHA could not be completed. Please try again.')
+          },
+        })
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setLoading(false)
+        setLoadError('Google reCAPTCHA could not be loaded. Please refresh and try again.')
+      })
+
+    return () => { active = false }
+  }, [])
+
   return (
     <div
-      className={`flex items-center justify-between gap-4 rounded-2xl border bg-paper px-4 py-3.5 transition-colors duration-300 ${
-        invalid ? 'border-red-400' : verified ? 'border-brand-blue/35' : 'border-line'
-      }`}
+      id={id}
+      tabIndex={-1}
+      role="group"
+      aria-label="Google reCAPTCHA"
+      aria-invalid={invalid || undefined}
+      aria-describedby={errorId}
+      className={`w-fit rounded-md ${invalid ? 'ring-2 ring-red-400 ring-offset-2' : ''}`}
     >
-      <label className="flex cursor-pointer select-none items-center gap-3.5">
-        <span className="relative grid h-[26px] w-[26px] shrink-0 place-items-center">
-          <input
-            type="checkbox"
-            checked={checking || verified}
-            onChange={onChange}
-            aria-invalid={invalid || undefined}
-            aria-describedby={errorId}
-            aria-required="true"
-            className="peer absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-[8px] border border-line bg-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/45 focus-visible:ring-offset-2"
-          />
-          {checking && (
-            <span
-              className="pointer-events-none relative h-[15px] w-[15px] animate-spin rounded-full border-2 border-brand-blue/25 border-t-brand-blue"
-              aria-hidden="true"
-            />
-          )}
-          {verified && (
-            <>
-              <span
-                className="pointer-events-none absolute inset-0 rounded-[8px]"
-                aria-hidden="true"
-                style={{ background: 'var(--brand-gradient)' }}
-              />
-              <Check size={16} strokeWidth={3} className="pointer-events-none relative text-white" aria-hidden="true" />
-            </>
-          )}
-        </span>
-        <span className="text-[15px] font-medium text-ink">I’m not a robot <span className="text-red-500" aria-hidden="true">*</span></span>
-      </label>
-
-      <span className="flex shrink-0 flex-col items-center gap-0.5">
-        <ShieldCheck size={18} className={verified ? 'text-brand-blue' : 'text-muted/70'} />
-        <span className="text-[8.5px] font-semibold uppercase tracking-[0.12em] text-muted/70">Privacy</span>
-      </span>
+      <div ref={containerRef} />
+      {isLocalCaptchaBypass() && <p className="text-[13px] text-muted">reCAPTCHA is bypassed on localhost during development.</p>}
+      {loading && <p className="mt-2 text-[13px] text-muted">Loading Google reCAPTCHA…</p>}
+      {loadError && <p className="mt-2 text-[13px] text-red-500" role="alert">{loadError}</p>}
     </div>
   )
 }
@@ -208,45 +242,71 @@ function MessageForm() {
   const reduce = useReducedMotion()
   const [values, setValues] = useState({ name: '', email: '', phone: '', company: '', subject: '', message: '' })
   const [trap, setTrap] = useState({ address2: '', website: '' }) // honeypots — real people leave these blank
-  const [robot, setRobot] = useState('idle') // idle | checking | verified
+  const [captchaToken, setCaptchaToken] = useState('')
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle') // idle | sending | sent | mailto | error
-  const robotTimer = useRef(null)
-
-  useEffect(() => () => window.clearTimeout(robotTimer.current), [])
+  const [submitError, setSubmitError] = useState('')
 
   const set = (k) => (e) => {
     setValues((v) => ({ ...v, [k]: e.target.value }))
     if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }))
   }
 
-  // a short pause before the tick lands, so the check reads as a check
-  const onRobotChange = (e) => {
-    window.clearTimeout(robotTimer.current)
-    setErrors((er) => ({ ...er, robot: undefined }))
-    if (!e.target.checked) { setRobot('idle'); return }
-    setRobot('checking')
-    robotTimer.current = window.setTimeout(() => setRobot('verified'), reduce ? 0 : 650)
+  const onCaptchaChange = (token) => {
+    setCaptchaToken(token)
+    if (errors.robot) setErrors((er) => ({ ...er, robot: undefined }))
   }
 
   const validate = () => {
     const er = {}
-    if (!values.name.trim()) er.name = 'Please tell us your name.'
-    if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) er.email = 'Please enter a valid email address.'
-    if (!values.message.trim()) er.message = 'Please add a short message.'
-    if (robot !== 'verified') {
-      er.robot = robot === 'checking' ? 'Just a moment — still checking.' : 'Please confirm you’re not a robot.'
-    }
+    if (!values.name.trim()) er.name = 'Name is required.'
+    const email = values.email.trim()
+    if (!email) er.email = 'Email is required.'
+    else if (!/^\S+@\S+\.\S+$/.test(email)) er.email = 'Enter a valid email address.'
+    if (!values.message.trim()) er.message = 'Message is required.'
+    if (!isLocalCaptchaBypass() && !captchaToken) er.robot = 'Please complete the Google reCAPTCHA checkbox.'
     setErrors(er)
-    return Object.keys(er).length === 0
+
+    const firstInvalidField = ['name', 'email', 'message', 'robot'].find((fieldName) => er[fieldName])
+    if (!firstInvalidField) return true
+
+    // const fieldIds = { name: 'c-name', email: 'c-email', message: 'c-message', robot: 'c-robot' }
+    const fieldIds = { name: 'c-name', email: 'c-email', message: 'c-message' }
+    const fieldElement = document.getElementById(fieldIds[firstInvalidField])
+    if (fieldElement) {
+      fieldElement.focus({ preventScroll: true })
+      fieldElement.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+    }
+    return false
   }
 
   const onSubmit = async (e) => {
     e.preventDefault()
-    if (trap.address2 || trap.website) { setStatus('sent'); return } // quietly drop bots
+    setStatus('idle')
+    setSubmitError('')
     if (!validate()) return
+    if (trap.address2 || trap.website) { setStatus('sent'); return } // quietly drop bots
 
-    if (!FORM_ENDPOINT) {
+    try {
+      setStatus('sending')
+      if (!isLocalCaptchaBypass()) {
+        const res = await fetch('/api/verify-captcha', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ token: captchaToken }),
+        })
+        if (!res.ok) throw new Error('CAPTCHA verification service returned an error')
+
+        const result = await res.json()
+        if (!result.success) {
+          setCaptchaToken('')
+          setErrors((er) => ({ ...er, robot: 'Google reCAPTCHA verification failed. Please try again.' }))
+          if (window.grecaptcha) window.grecaptcha.reset()
+          setStatus('idle')
+          return
+        }
+      }
+
       const subject = `Website enquiry${values.subject ? ` — ${values.subject}` : ''}`
       const body = [
         `Name: ${values.name}`,
@@ -259,18 +319,10 @@ function MessageForm() {
       ].filter((line) => line !== null).join('\n')
       window.location.href = `mailto:${CONTACT.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
       setStatus('mailto')
-      return
-    }
-
-    try {
-      setStatus('sending')
-      const res = await fetch(FORM_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(values),
-      })
-      setStatus(res.ok ? 'sent' : 'error')
     } catch {
+      setSubmitError('We could not verify Google reCAPTCHA. Please try again or email us directly.')
+      setCaptchaToken('')
+      if (window.grecaptcha) window.grecaptcha.reset()
       setStatus('error')
     }
   }
@@ -278,9 +330,11 @@ function MessageForm() {
   const done = status === 'sent' || status === 'mailto'
   const reset = () => {
     setStatus('idle')
+    setSubmitError('')
     setValues({ name: '', email: '', phone: '', company: '', subject: '', message: '' })
-    window.clearTimeout(robotTimer.current)
-    setRobot('idle')
+    setTrap({ address2: '', website: '' })
+    setCaptchaToken('')
+    if (window.grecaptcha) window.grecaptcha.reset()
     setErrors({})
   }
 
@@ -351,6 +405,14 @@ function MessageForm() {
             <p className="mt-2 text-[15.5px] leading-relaxed text-muted">
               Tell us what you need and we’ll reply within one business day.
             </p>
+            <p className="mt-2 text-[13px] text-muted">
+              <span className="text-red-500" aria-hidden="true">*</span> Required fields
+            </p>
+            {Object.values(errors).some(Boolean) && (
+              <p className="mt-4 text-[14px] font-medium text-red-500" role="alert" aria-live="polite">
+                Please correct the highlighted fields before submitting.
+              </p>
+            )}
 
             {/* what are you looking for */}
             <fieldset className="mt-8">
@@ -405,11 +467,11 @@ function MessageForm() {
               </div>
             </div>
 
-            {/* human check */}
+            {/* Google reCAPTCHA */}
             <div className="mt-8 max-w-[320px]">
-              <RobotCheck
-                state={robot}
-                onChange={onRobotChange}
+              <GoogleCaptcha
+                id="c-robot"
+                onTokenChange={onCaptchaChange}
                 invalid={!!errors.robot}
                 errorId={errors.robot ? 'c-robot-err' : undefined}
               />
@@ -435,7 +497,7 @@ function MessageForm() {
             </div>
             {status === 'error' && (
               <p className="mt-4 text-[14px] text-red-500">
-                Sorry, something went wrong. Please call {CONTACT.phone} or email {CONTACT.email}.
+                {submitError} Please call {CONTACT.phone} or email {CONTACT.email}.
               </p>
             )}
           </motion.form>
