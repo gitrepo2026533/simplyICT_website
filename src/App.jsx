@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import Lenis from 'lenis'
 import Navbar from './components/Navbar'
@@ -34,6 +34,7 @@ import TermsOfService from './pages/TermsOfService'
 import NotFound from './pages/NotFound'
 import { Footer } from './sections/CTAFooter'
 import { useRoute, useRouteScroll } from './lib/router'
+import { trackPageView } from './lib/gtm'
 
 const HOME_META = {
   title: 'Simply ICT | Managed IT, Web, Infrastructure & AI Services',
@@ -370,10 +371,22 @@ function usePageMeta(path) {
   }, [path])
 }
 
+/* GTM only sees the first page load; report each later client-side navigation.
+   Runs after usePageMeta, so document.title is already the new page's title. */
+function usePageViews(path) {
+  const first = useRef(true)
+  useEffect(() => {
+    // The first view is the real page load; the container's own Page View covers it.
+    if (first.current) { first.current = false; return }
+    trackPageView(path, document.title)
+  }, [path])
+}
+
 export default function App() {
   const route = useRoute()
   useRouteScroll(route)
   usePageMeta(route.path)
+  usePageViews(route.path)
   useLenis()
   const page = resolve(route.path)
   const Page = page.Component
