@@ -282,7 +282,7 @@ function MessageForm() {
   const [submitError, setSubmitError] = useState('')
   const [sentMessage, setSentMessage] = useState('')
 
-  const set =(k) => (e) => {
+  const set = (k) => (e) => {
     setValues((v) => ({ ...v, [k]: e.target.value }))
     if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }))
   }
@@ -474,11 +474,10 @@ function MessageForm() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setValues((v) => ({ ...v, subject: active ? '' : s }))}
-                      className={`rounded-full border px-4 py-2 text-[13.5px] font-medium transition-[border-color,background-color,color,box-shadow] duration-200 ${
-                        active
-                          ? 'border-transparent text-white shadow-[0_10px_24px_-12px_rgba(59,130,246,.9)]'
-                          : 'border-line bg-white text-ink/75 hover:border-brand-blue/40 hover:text-ink'
-                      }`}
+                      className={`rounded-full border px-4 py-2 text-[13.5px] font-medium transition-[border-color,background-color,color,box-shadow] duration-200 ${active
+                        ? 'border-transparent text-white shadow-[0_10px_24px_-12px_rgba(59,130,246,.9)]'
+                        : 'border-line bg-white text-ink/75 hover:border-brand-blue/40 hover:text-ink'
+                        }`}
                       style={active ? { background: 'var(--brand-gradient)' } : undefined}
                     >
                       {s}
@@ -594,23 +593,23 @@ function NextSteps() {
         </div>
 
         <div className="relative mt-14">
-        {/* connecting line behind the steps */}
-        <span className="pointer-events-none absolute left-[16%] right-[16%] top-[56px] hidden h-px bg-gradient-to-r from-transparent via-brand-blue/40 to-transparent md:block" aria-hidden="true" />
-        <ol className="relative grid gap-4 md:grid-cols-3">
-          {NEXT.map(({ icon: Icon, title, desc }, i) => (
-            <Reveal as="li" key={title} delay={i * 0.1} className="h-full">
-              <div className="group relative flex h-full flex-col items-center rounded-[24px] border border-line bg-white p-7 text-center transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-brand-blue/30 hover:shadow-[0_18px_40px_-24px_rgba(59,130,246,.5)] md:p-8">
-                <span className="relative grid h-14 w-14 place-items-center overflow-hidden rounded-2xl border border-line bg-white text-brand-blue transition-[border-color,color] duration-500 group-hover:border-transparent group-hover:text-white">
-                  <span className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" style={{ background: 'var(--brand-gradient)' }} />
-                  <Icon size={24} className="relative" />
-                </span>
-                <span className="mt-5 text-[13px] font-semibold tabular-nums text-muted">Step 0{i + 1}</span>
-                <h3 className="mt-1.5 text-[20px] font-semibold tracking-[-0.02em] text-ink">{title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-muted">{desc}</p>
-              </div>
-            </Reveal>
-          ))}
-        </ol>
+          {/* connecting line behind the steps */}
+          <span className="pointer-events-none absolute left-[16%] right-[16%] top-[56px] hidden h-px bg-gradient-to-r from-transparent via-brand-blue/40 to-transparent md:block" aria-hidden="true" />
+          <ol className="relative grid gap-4 md:grid-cols-3">
+            {NEXT.map(({ icon: Icon, title, desc }, i) => (
+              <Reveal as="li" key={title} delay={i * 0.1} className="h-full">
+                <div className="group relative flex h-full flex-col items-center rounded-[24px] border border-line bg-white p-7 text-center transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-brand-blue/30 hover:shadow-[0_18px_40px_-24px_rgba(59,130,246,.5)] md:p-8">
+                  <span className="relative grid h-14 w-14 place-items-center overflow-hidden rounded-2xl border border-line bg-white text-brand-blue transition-[border-color,color] duration-500 group-hover:border-transparent group-hover:text-white">
+                    <span className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" style={{ background: 'var(--brand-gradient)' }} />
+                    <Icon size={24} className="relative" />
+                  </span>
+                  <span className="mt-5 text-[13px] font-semibold tabular-nums text-muted">Step 0{i + 1}</span>
+                  <h3 className="mt-1.5 text-[20px] font-semibold tracking-[-0.02em] text-ink">{title}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-muted">{desc}</p>
+                </div>
+              </Reveal>
+            ))}
+          </ol>
         </div>
       </div>
     </section>
