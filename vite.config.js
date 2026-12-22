@@ -9,7 +9,9 @@ function localApiPlugin() {
   return {
     name: 'local-api-enquiry',
     configureServer(server) {
-      server.middlewares.use('/api/enquiry', async (req, res, next) => {
+      // Node API route (commented out in favor of /api/enquiry.php for Apache builds):
+      // server.middlewares.use('/api/enquiry', async (req, res, next) => { ... })
+      server.middlewares.use('/api/enquiry.php', async (req, res, next) => {
         if (req.url && req.url !== '/' && req.url !== '') return next()
 
         // Parse JSON request body
