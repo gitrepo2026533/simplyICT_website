@@ -17,8 +17,16 @@ import teamImg from '../assets/team/hero.jpg'
    ───────────────────────────────────────────────────────────── */
 
 const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || ''
-const ENQUIRY_API_URL = (import.meta.env.VITE_ENQUIRY_API_URL || '').trim()
+const ENQUIRY_API_URL = (import.meta.env.VITE_ENQUIRY_API_URL ?? '/api/enquiry').trim()
 const ENQUIRY_TIMEOUT_MS = 10000
+
+/* reCAPTCHA is active only when it isn't switched off (VITE_CAPTCHA_ENABLED=false)
+   and a site key exists. Otherwise the widget is hidden and the form submits
+   without it. */
+const CAPTCHA_ENABLED = import.meta.env.VITE_CAPTCHA_ENABLED !== 'false' && !!RECAPTCHA_SITE_KEY
+if (!CAPTCHA_ENABLED && typeof window !== 'undefined') {
+  console.warn('reCAPTCHA is disabled (VITE_CAPTCHA_ENABLED=false or VITE_RECAPTCHA_SITE_KEY not set).')
+}
 let recaptchaScriptPromise
 
 /* Sends the enquiry to the enquiry API. Resolves with the API's response
@@ -43,18 +51,25 @@ async function sendEnquiry(values, trap) {
       }),
       signal: controller.signal,
     })
-    if (!res.ok) return null
+    if (!res.ok) {
+      console.error(`Enquiry API responded ${res.status} ${res.statusText}`)
+      return null
+    }
     const data = await res.json()
+    if (!(data && data.ok === true)) console.error('Enquiry API did not confirm the send:', data)
     return data && data.ok === true ? data : null
-  } catch {
+  } catch (err) {
+    console.error('Enquiry API request failed:', err)
     return null
   } finally {
     clearTimeout(timer)
   }
 }
 
-const isLocalCaptchaBypass = () =>
+const isLocalDevHost = () =>
   import.meta.env.DEV && ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname)
+
+const isLocalCaptchaBypass = () => !CAPTCHA_ENABLED || isLocalDevHost()
 
 const DIRECTIONS = 'https://www.google.com/maps/search/?api=1&query=North+Lakes+QLD+4509+Australia'
 const MAP_EMBED = 'https://www.google.com/maps?q=North+Lakes+QLD+4509+Australia&z=13&output=embed'
@@ -258,7 +273,7 @@ function GoogleCaptcha({ id, onTokenChange, invalid, errorId }) {
       className={`w-fit rounded-md ${invalid ? 'ring-2 ring-red-400 ring-offset-2' : ''}`}
     >
       <div ref={containerRef} />
-      {isLocalCaptchaBypass() && <p className="text-[13px] text-muted">reCAPTCHA is bypassed on localhost during development.</p>}
+      {isLocalDevHost() && <p className="text-[13px] text-muted">reCAPTCHA is bypassed on localhost during development.</p>}
       {loading && <p className="mt-2 text-[13px] text-muted">Loading Google reCAPTCHA…</p>}
       {loadError && <p className="mt-2 text-[13px] text-red-500" role="alert">{loadError}</p>}
     </div>
@@ -365,7 +380,7 @@ function MessageForm() {
       window.location.href = `mailto:${CONTACT.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
       setStatus('mailto')
     } catch {
-      setSubmitError('We could not verify Google reCAPTCHA. Please try again or email us directly.')
+      setSubmitError(`We couldn't send your message. Please try again or email us at ${CONTACT.email}.`)
       setCaptchaToken('')
       if (window.grecaptcha) window.grecaptcha.reset()
       setStatus('error')
@@ -514,16 +529,18 @@ function MessageForm() {
               </div>
             </div>
 
-            {/* Google reCAPTCHA */}
-            <div className="mt-8 max-w-[320px]">
-              <GoogleCaptcha
-                id="c-robot"
-                onTokenChange={onCaptchaChange}
-                invalid={!!errors.robot}
-                errorId={errors.robot ? 'c-robot-err' : undefined}
-              />
-              {errors.robot && <p id="c-robot-err" className="mt-2 text-[13px] text-red-500">{errors.robot}</p>}
-            </div>
+            {/* Google reCAPTCHA — hidden when disabled by config */}
+            {CAPTCHA_ENABLED && (
+              <div className="mt-8 max-w-[320px]">
+                <GoogleCaptcha
+                  id="c-robot"
+                  onTokenChange={onCaptchaChange}
+                  invalid={!!errors.robot}
+                  errorId={errors.robot ? 'c-robot-err' : undefined}
+                />
+                {errors.robot && <p id="c-robot-err" className="mt-2 text-[13px] text-red-500">{errors.robot}</p>}
+              </div>
+            )}
 
             <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="max-w-xs text-[12.5px] leading-relaxed text-muted">
