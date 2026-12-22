@@ -59,7 +59,8 @@ const SECTIONS = [
     nav: 'Cookies & analytics',
     title: 'Cookies & analytics',
     body: [
-      'Our website may use cookies and privacy-respecting analytics to understand how visitors use the site. You can disable cookies in your browser.',
+      'Our website uses Google Tag Manager and Google Analytics to understand how visitors use the site, such as which pages are viewed, approximate location, and device and browser type. These tools use cookies and may process data outside Australia under Google\u2019s privacy terms. We do not send the contents of our contact form to analytics.',
+      'You can disable cookies in your browser, or opt out of Google Analytics using Google\u2019s browser add-on at tools.google.com/dlpage/gaoptout.',
     ],
   },
   {
