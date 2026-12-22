@@ -17,7 +17,41 @@ import teamImg from '../assets/team/hero.jpg'
    ───────────────────────────────────────────────────────────── */
 
 const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || ''
+const ENQUIRY_API_URL = (import.meta.env.VITE_ENQUIRY_API_URL || '').trim()
+const ENQUIRY_TIMEOUT_MS = 10000
 let recaptchaScriptPromise
+
+/* Sends the enquiry to the enquiry API. Resolves with the API's response
+   on success, or null when the API is not configured or the call fails —
+   the caller then falls back to opening the visitor's email app. */
+async function sendEnquiry(values, trap) {
+  if (!ENQUIRY_API_URL) return null
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), ENQUIRY_TIMEOUT_MS)
+  try {
+    const res = await fetch(ENQUIRY_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        name: values.name.trim(),
+        email: values.email.trim(),
+        phone: values.phone.trim(),
+        company: values.company.trim(),
+        services: values.subject,
+        message: values.message.trim(),
+        website: trap, // honeypot: the API discards the submission if this is filled
+      }),
+      signal: controller.signal,
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    return data && data.ok === true ? data : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 const isLocalCaptchaBypass = () =>
   import.meta.env.DEV && ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname)
@@ -241,11 +275,12 @@ const field =
 function MessageForm() {
   const reduce = useReducedMotion()
   const [values, setValues] = useState({ name: '', email: '', phone: '', company: '', subject: '', message: '' })
-  const [trap, setTrap] = useState({ address2: '', website: '' }) // honeypots — real people leave these blank
+  const [trap, setTrap] = useState('') // honeypot — real people leave this blank; checked by the enquiry API
   const [captchaToken, setCaptchaToken] = useState('')
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle') // idle | sending | sent | mailto | error
   const [submitError, setSubmitError] = useState('')
+  const [sentMessage, setSentMessage] = useState('')
 
   const set = (k) => (e) => {
     setValues((v) => ({ ...v, [k]: e.target.value }))
@@ -285,7 +320,6 @@ function MessageForm() {
     setStatus('idle')
     setSubmitError('')
     if (!validate()) return
-    if (trap.address2 || trap.website) { setStatus('sent'); return } // quietly drop bots
 
     try {
       setStatus('sending')
@@ -307,6 +341,17 @@ function MessageForm() {
         }
       }
 
+      const sent = await sendEnquiry(values, trap)
+      if (sent) {
+        setSentMessage(sent.message || '')
+        setStatus('sent')
+        return
+      }
+
+      // Without the API, a filled honeypot means a bot — don't open a mail draft for it
+      if (trap) { setStatus('sent'); return }
+
+      // No enquiry API configured, or it failed — fall back to the visitor's email app
       const subject = `Website enquiry${values.subject ? ` — ${values.subject}` : ''}`
       const body = [
         `Name: ${values.name}`,
@@ -331,8 +376,9 @@ function MessageForm() {
   const reset = () => {
     setStatus('idle')
     setSubmitError('')
+    setSentMessage('')
     setValues({ name: '', email: '', phone: '', company: '', subject: '', message: '' })
-    setTrap({ address2: '', website: '' })
+    setTrap('')
     setCaptchaToken('')
     if (window.grecaptcha) window.grecaptcha.reset()
     setErrors({})
@@ -370,7 +416,7 @@ function MessageForm() {
             {status === 'sent' ? (
               <>
                 <h3 className="mt-6 text-[26px] font-semibold tracking-[-0.02em] text-ink">Thanks{values.name ? `, ${values.name.split(' ')[0]}` : ''}!</h3>
-                <p className="mt-2 max-w-sm text-[16px] leading-relaxed text-muted">Your message is on its way. We’ll get back to you within one business day.</p>
+                <p className="mt-2 max-w-sm text-[16px] leading-relaxed text-muted">{sentMessage || 'Your message is on its way. We’ll get back to you within one business day.'}</p>
               </>
             ) : (
               <>
@@ -395,10 +441,12 @@ function MessageForm() {
             transition={{ duration: 0.4, ease: EASE }}
             className="relative"
           >
-            {/* honeypots: hidden from people, tempting to bots */}
+            {/* honeypot: hidden from people, tempting to bots. Deliberately not
+                named or labelled like an address/URL field, so browser autofill
+                (which ignores autocomplete="off") won't fill it for real visitors. */}
             <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
-              <label>Address line 2 (leave blank)<input tabIndex={-1} autoComplete="off" value={trap.address2} onChange={(e) => setTrap((t) => ({ ...t, address2: e.target.value }))} /></label>
-              <label>Website URL (leave blank)<input tabIndex={-1} autoComplete="off" value={trap.website} onChange={(e) => setTrap((t) => ({ ...t, website: e.target.value }))} /></label>
+              <label htmlFor="c-hp">Leave this field empty</label>
+              <input id="c-hp" name="c_hp_check" type="text" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
             </div>
 
             <h2 className="text-[27px] font-semibold tracking-[-0.03em] text-ink md:text-[31px]">Send us a message</h2>
@@ -426,11 +474,10 @@ function MessageForm() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setValues((v) => ({ ...v, subject: active ? '' : s }))}
-                      className={`rounded-full border px-4 py-2 text-[13.5px] font-medium transition-[border-color,background-color,color,box-shadow] duration-200 ${
-                        active
-                          ? 'border-transparent text-white shadow-[0_10px_24px_-12px_rgba(59,130,246,.9)]'
-                          : 'border-line bg-white text-ink/75 hover:border-brand-blue/40 hover:text-ink'
-                      }`}
+                      className={`rounded-full border px-4 py-2 text-[13.5px] font-medium transition-[border-color,background-color,color,box-shadow] duration-200 ${active
+                        ? 'border-transparent text-white shadow-[0_10px_24px_-12px_rgba(59,130,246,.9)]'
+                        : 'border-line bg-white text-ink/75 hover:border-brand-blue/40 hover:text-ink'
+                        }`}
                       style={active ? { background: 'var(--brand-gradient)' } : undefined}
                     >
                       {s}
@@ -546,23 +593,23 @@ function NextSteps() {
         </div>
 
         <div className="relative mt-14">
-        {/* connecting line behind the steps */}
-        <span className="pointer-events-none absolute left-[16%] right-[16%] top-[56px] hidden h-px bg-gradient-to-r from-transparent via-brand-blue/40 to-transparent md:block" aria-hidden="true" />
-        <ol className="relative grid gap-4 md:grid-cols-3">
-          {NEXT.map(({ icon: Icon, title, desc }, i) => (
-            <Reveal as="li" key={title} delay={i * 0.1} className="h-full">
-              <div className="group relative flex h-full flex-col items-center rounded-[24px] border border-line bg-white p-7 text-center transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-brand-blue/30 hover:shadow-[0_18px_40px_-24px_rgba(59,130,246,.5)] md:p-8">
-                <span className="relative grid h-14 w-14 place-items-center overflow-hidden rounded-2xl border border-line bg-white text-brand-blue transition-[border-color,color] duration-500 group-hover:border-transparent group-hover:text-white">
-                  <span className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" style={{ background: 'var(--brand-gradient)' }} />
-                  <Icon size={24} className="relative" />
-                </span>
-                <span className="mt-5 text-[13px] font-semibold tabular-nums text-muted">Step 0{i + 1}</span>
-                <h3 className="mt-1.5 text-[20px] font-semibold tracking-[-0.02em] text-ink">{title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-muted">{desc}</p>
-              </div>
-            </Reveal>
-          ))}
-        </ol>
+          {/* connecting line behind the steps */}
+          <span className="pointer-events-none absolute left-[16%] right-[16%] top-[56px] hidden h-px bg-gradient-to-r from-transparent via-brand-blue/40 to-transparent md:block" aria-hidden="true" />
+          <ol className="relative grid gap-4 md:grid-cols-3">
+            {NEXT.map(({ icon: Icon, title, desc }, i) => (
+              <Reveal as="li" key={title} delay={i * 0.1} className="h-full">
+                <div className="group relative flex h-full flex-col items-center rounded-[24px] border border-line bg-white p-7 text-center transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-brand-blue/30 hover:shadow-[0_18px_40px_-24px_rgba(59,130,246,.5)] md:p-8">
+                  <span className="relative grid h-14 w-14 place-items-center overflow-hidden rounded-2xl border border-line bg-white text-brand-blue transition-[border-color,color] duration-500 group-hover:border-transparent group-hover:text-white">
+                    <span className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" style={{ background: 'var(--brand-gradient)' }} />
+                    <Icon size={24} className="relative" />
+                  </span>
+                  <span className="mt-5 text-[13px] font-semibold tabular-nums text-muted">Step 0{i + 1}</span>
+                  <h3 className="mt-1.5 text-[20px] font-semibold tracking-[-0.02em] text-ink">{title}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-muted">{desc}</p>
+                </div>
+              </Reveal>
+            ))}
+          </ol>
         </div>
       </div>
     </section>
