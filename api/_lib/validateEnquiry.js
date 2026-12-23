@@ -72,7 +72,7 @@ export function validateEnquiry(body = {}) {
   }
 
   if (services.length === 0) {
-    services.push('-');
+    errors.services = 'Please select what you are looking for.';
   }
 
   return {

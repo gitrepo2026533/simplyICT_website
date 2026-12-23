@@ -309,6 +309,7 @@ function MessageForm() {
 
   const validate = () => {
     const er = {}
+    if (!values.subject) er.subject = 'Please select what you are looking for.'
     if (!values.name.trim()) er.name = 'Name is required.'
     const email = values.email.trim()
     if (!email) er.email = 'Email is required.'
@@ -317,11 +318,10 @@ function MessageForm() {
     if (!isLocalCaptchaBypass() && !captchaToken) er.robot = 'Please complete the Google reCAPTCHA checkbox.'
     setErrors(er)
 
-    const firstInvalidField = ['name', 'email', 'message', 'robot'].find((fieldName) => er[fieldName])
+    const firstInvalidField = ['subject', 'name', 'email', 'message', 'robot'].find((fieldName) => er[fieldName])
     if (!firstInvalidField) return true
 
-    // const fieldIds = { name: 'c-name', email: 'c-email', message: 'c-message', robot: 'c-robot' }
-    const fieldIds = { name: 'c-name', email: 'c-email', message: 'c-message' }
+    const fieldIds = { subject: 'c-subject', name: 'c-name', email: 'c-email', message: 'c-message', robot: 'c-robot' }
     const fieldElement = document.getElementById(fieldIds[firstInvalidField])
     if (fieldElement) {
       fieldElement.focus({ preventScroll: true })
@@ -473,13 +473,15 @@ function MessageForm() {
             </p>
             {Object.values(errors).some(Boolean) && (
               <p className="mt-4 text-[14px] font-medium text-red-500" role="alert" aria-live="polite">
-                Please correct the highlighted fields before submitting.
+                Please select the highlighted fields before submitting.
               </p>
             )}
 
             {/* what are you looking for */}
-            <fieldset className="mt-8">
-              <legend className="text-[17px] font-semibold tracking-[-0.02em] text-ink">What are you looking for?</legend>
+            <fieldset id="c-subject" tabIndex={-1} className="mt-8 outline-none">
+              <legend className="text-[17px] font-semibold tracking-[-0.02em] text-ink">
+                What are you looking for? <span className="text-red-500" aria-hidden="true">*</span>
+              </legend>
               <div className="mt-4 flex flex-wrap gap-2.5">
                 {SUBJECTS.map((s) => {
                   const active = values.subject === s
@@ -488,10 +490,15 @@ function MessageForm() {
                       key={s}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setValues((v) => ({ ...v, subject: active ? '' : s }))}
+                      onClick={() => {
+                        setValues((v) => ({ ...v, subject: active ? '' : s }))
+                        if (errors.subject) setErrors((er) => ({ ...er, subject: undefined }))
+                      }}
                       className={`rounded-full border px-4 py-2 text-[13.5px] font-medium transition-[border-color,background-color,color,box-shadow] duration-200 ${active
                         ? 'border-transparent text-white shadow-[0_10px_24px_-12px_rgba(59,130,246,.9)]'
-                        : 'border-line bg-white text-ink/75 hover:border-brand-blue/40 hover:text-ink'
+                        : errors.subject
+                          ? 'border-red-400 bg-white text-ink/75 hover:border-brand-blue/40 hover:text-ink'
+                          : 'border-line bg-white text-ink/75 hover:border-brand-blue/40 hover:text-ink'
                         }`}
                       style={active ? { background: 'var(--brand-gradient)' } : undefined}
                     >
@@ -500,6 +507,7 @@ function MessageForm() {
                   )
                 })}
               </div>
+              {errors.subject && <p id="c-subject-err" className="mt-2.5 text-[13px] text-red-500">{errors.subject}</p>}
             </fieldset>
 
             {/* fields */}

@@ -106,7 +106,7 @@ if ($message === '') {
 }
 
 if (count($services) === 0) {
-    $services[] = '-';
+    $errors['services'] = 'Please select what you are looking for.';
 }
 
 if (!empty($errors)) {
@@ -132,11 +132,8 @@ $tz = new DateTimeZone('Australia/Brisbane');
 $now = new DateTimeImmutable('now', $tz);
 $submittedAt = $now->format('l, j F Y \a\t g:i A');
 
-$selectedServices = array_values(array_filter($services, static fn(string $s): bool => $s !== '-'));
 $topic = implode(', ', $services);
-$subject = count($selectedServices) > 0
-    ? header_safe("{$config['mail_subject_prefix']}: " . implode(', ', $selectedServices) . " \u{2014} {$name}")
-    : header_safe("{$config['mail_subject_prefix']} \u{2014} {$name}");
+$subject = header_safe("{$config['mail_subject_prefix']}: {$topic} \u{2014} {$name}");
 
 $rows = array_values(array_filter([
     ['Name', $name],
