@@ -49,7 +49,8 @@ export default async function handler(req, res) {
   if (Object.keys(errors).length > 0) {
     return res.status(422).json({
       ok: false,
-      message: 'Please correct the highlighted fields before submitting.',
+      // message: 'Please correct the highlighted fields before submitting.',
+      message: Object.values(errors).join(' '),
       errors,
     });
   }

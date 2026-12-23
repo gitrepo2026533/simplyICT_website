@@ -54,8 +54,8 @@ export function validateEnquiry(body = {}) {
 
   if (!message) {
     errors.message = 'Message is required.';
-  } else if (message.length < 10) {
-    errors.message = 'Please tell us a little more about what you need.';
+  // } else if (message.length < 10) {
+  //   errors.message = 'Please tell us a little more about what you need.';
   } else if (message.length > LIMITS.message) {
     errors.message = `Message must be ${LIMITS.message} characters or fewer.`;
   }

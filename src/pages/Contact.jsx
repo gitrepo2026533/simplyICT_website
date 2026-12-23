@@ -335,15 +335,20 @@ function MessageForm() {
     const email = values.email.trim()
     if (!email) er.email = 'Email is required.'
     else if (!/^\S+@\S+\.\S+$/.test(email)) er.email = 'Enter a valid email address.'
+    const phone = values.phone.trim()
+    if (phone) {
+      if (phone.length > 30) er.phone = 'Phone number must be 30 characters or fewer.'
+      else if (!/^[\d\s()+.-]{6,}$/.test(phone)) er.phone = 'Please enter a valid phone number.'
+    }
     if (!values.message.trim()) er.message = 'Message is required.'
     // Invisible reCAPTCHA Enterprise executes on submit, not via checkbox
     // if (!isLocalCaptchaBypass() && !captchaToken) er.robot = 'Please complete the Google reCAPTCHA checkbox.'
     setErrors(er)
 
-    const firstInvalidField = ['subject', 'name', 'email', 'message', 'robot'].find((fieldName) => er[fieldName])
+    const firstInvalidField = ['subject', 'name', 'email', 'phone', 'message', 'robot'].find((fieldName) => er[fieldName])
     if (!firstInvalidField) return true
 
-    const fieldIds = { subject: 'c-subject', name: 'c-name', email: 'c-email', message: 'c-message', robot: 'c-robot' }
+    const fieldIds = { subject: 'c-subject', name: 'c-name', email: 'c-email', phone: 'c-phone', message: 'c-message', robot: 'c-robot' }
     const fieldElement = document.getElementById(fieldIds[firstInvalidField])
     if (fieldElement) {
       fieldElement.focus({ preventScroll: true })
@@ -539,7 +544,8 @@ function MessageForm() {
               </div>
               <div>
                 <label htmlFor="c-phone" className="sr-only">Phone number (optional)</label>
-                <input id="c-phone" type="tel" autoComplete="tel" value={values.phone} onChange={set('phone')} className={field} placeholder="Phone number" />
+                <input id="c-phone" type="tel" autoComplete="tel" value={values.phone} onChange={set('phone')} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'c-phone-err' : undefined} className={`${field} ${errors.phone ? '!border-red-400' : ''}`} placeholder="Phone number" />
+                {errors.phone && <p id="c-phone-err" className="mt-1.5 text-[13px] text-red-500">{errors.phone}</p>}
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="c-company" className="sr-only">Your company name (optional)</label>

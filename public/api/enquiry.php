@@ -99,8 +99,8 @@ if (strlen($company) > 120) {
 
 if ($message === '') {
     $errors['message'] = 'Message is required.';
-} elseif (strlen($message) < 10) {
-    $errors['message'] = 'Please tell us a little more about what you need.';
+// } elseif (strlen($message) < 10) {
+//     $errors['message'] = 'Please tell us a little more about what you need.';
 } elseif (strlen($message) > 5000) {
     $errors['message'] = 'Message must be 5000 characters or fewer.';
 }
@@ -113,7 +113,8 @@ if (!empty($errors)) {
     http_response_code(422);
     echo json_encode([
         'ok'      => false,
-        'message' => 'Please correct the highlighted fields before submitting.',
+        // 'message' => 'Please correct the highlighted fields before submitting.',
+        'message' => implode(' ', array_values($errors)),
         'errors'  => $errors,
     ]);
     exit;
