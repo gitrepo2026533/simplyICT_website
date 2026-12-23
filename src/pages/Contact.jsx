@@ -32,7 +32,7 @@ let recaptchaScriptPromise
 /* Sends the enquiry to the enquiry API. Resolves with the API's response
    on success, or null when the API is not configured or the call fails —
    the caller then falls back to opening the visitor's email app. */
-async function sendEnquiry(values, trap) {
+async function sendEnquiry(values, trap, recaptchaToken = '') {
   if (!ENQUIRY_API_URL) return null
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), ENQUIRY_TIMEOUT_MS)
@@ -48,10 +48,15 @@ async function sendEnquiry(values, trap) {
         services: values.subject,
         message: values.message.trim(),
         website: trap, // honeypot: the API discards the submission if this is filled
+        recaptchaToken,
       }),
       signal: controller.signal,
     })
     if (!res.ok) {
+      if (res.status === 400) {
+        const errData = await res.json().catch(() => null)
+        throw new Error(errData?.message || 'reCAPTCHA verification failed.')
+      }
       console.error(`Enquiry API responded ${res.status} ${res.statusText}`)
       return null
     }
@@ -59,6 +64,7 @@ async function sendEnquiry(values, trap) {
     if (!(data && data.ok === true)) console.error('Enquiry API did not confirm the send:', data)
     return data && data.ok === true ? data : null
   } catch (err) {
+    if (err instanceof Error && err.message.includes('reCAPTCHA')) throw err
     console.error('Enquiry API request failed:', err)
     return null
   } finally {
@@ -69,6 +75,7 @@ async function sendEnquiry(values, trap) {
 const isLocalDevHost = () =>
   import.meta.env.DEV && ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname)
 
+// Bypass CAPTCHA on localhost in dev, or whenever VITE_CAPTCHA_ENABLED=false
 const isLocalCaptchaBypass = () => !CAPTCHA_ENABLED || isLocalDevHost()
 
 const DIRECTIONS = 'https://www.google.com/maps/search/?api=1&query=North+Lakes+QLD+4509+Australia'
@@ -193,27 +200,41 @@ function Details() {
   )
 }
 
-function loadGoogleRecaptcha() {
-  if (window.grecaptcha && window.grecaptcha.render) {
-    return Promise.resolve(window.grecaptcha)
+// Old v2 checkbox loader (kept commented):
+// function loadGoogleRecaptcha() { ... }
+
+function loadGoogleRecaptchaEnterprise() {
+  if (window.grecaptcha && window.grecaptcha.enterprise) {
+    return Promise.resolve(window.grecaptcha.enterprise)
   }
 
   if (!recaptchaScriptPromise) {
     recaptchaScriptPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script')
-      script.src = 'https://www.google.com/recaptcha/api.js?render=explicit'
+      script.src = `https://www.google.com/recaptcha/enterprise.js?render=${encodeURIComponent(RECAPTCHA_SITE_KEY)}`
       script.async = true
       script.defer = true
-      script.onload = () => window.grecaptcha.ready(() => resolve(window.grecaptcha))
+      script.onload = () => {
+        if (!window.grecaptcha || !window.grecaptcha.enterprise) {
+          reject(new Error('Google reCAPTCHA Enterprise failed to initialize'))
+          return
+        }
+        window.grecaptcha.enterprise.ready(() => resolve(window.grecaptcha.enterprise))
+      }
       script.onerror = () => {
         recaptchaScriptPromise = undefined
-        reject(new Error('Google reCAPTCHA failed to load'))
+        reject(new Error('Google reCAPTCHA Enterprise failed to load'))
       }
       document.head.appendChild(script)
     })
   }
 
   return recaptchaScriptPromise
+}
+
+async function executeEnterpriseCaptcha() {
+  const enterprise = await loadGoogleRecaptchaEnterprise()
+  return enterprise.execute(RECAPTCHA_SITE_KEY, { action: 'CONTACT_ENQUIRY' })
 }
 
 function GoogleCaptcha({ id, onTokenChange, invalid, errorId }) {
@@ -315,7 +336,8 @@ function MessageForm() {
     if (!email) er.email = 'Email is required.'
     else if (!/^\S+@\S+\.\S+$/.test(email)) er.email = 'Enter a valid email address.'
     if (!values.message.trim()) er.message = 'Message is required.'
-    if (!isLocalCaptchaBypass() && !captchaToken) er.robot = 'Please complete the Google reCAPTCHA checkbox.'
+    // Invisible reCAPTCHA Enterprise executes on submit, not via checkbox
+    // if (!isLocalCaptchaBypass() && !captchaToken) er.robot = 'Please complete the Google reCAPTCHA checkbox.'
     setErrors(er)
 
     const firstInvalidField = ['subject', 'name', 'email', 'message', 'robot'].find((fieldName) => er[fieldName])
@@ -338,25 +360,18 @@ function MessageForm() {
 
     try {
       setStatus('sending')
-      if (!isLocalCaptchaBypass()) {
-        const res = await fetch('/api/verify-captcha', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ token: captchaToken }),
-        })
-        if (!res.ok) throw new Error('CAPTCHA verification service returned an error')
+      // Old v2 /api/verify-captcha flow (kept commented):
+      // if (!isLocalCaptchaBypass()) {
+      //   const res = await fetch('/api/verify-captcha', { ... })
+      //   ...
+      // }
 
-        const result = await res.json()
-        if (!result.success) {
-          setCaptchaToken('')
-          setErrors((er) => ({ ...er, robot: 'Google reCAPTCHA verification failed. Please try again.' }))
-          if (window.grecaptcha) window.grecaptcha.reset()
-          setStatus('idle')
-          return
-        }
+      let token = ''
+      if (!isLocalCaptchaBypass()) {
+        token = await executeEnterpriseCaptcha()
       }
 
-      const sent = await sendEnquiry(values, trap)
+      const sent = await sendEnquiry(values, trap, token)
       if (sent) {
         setSentMessage(sent.message || '')
         setStatus('sent')
@@ -382,7 +397,7 @@ function MessageForm() {
     } catch {
       setSubmitError(`We couldn't send your message. Please try again or email us at ${CONTACT.email}.`)
       setCaptchaToken('')
-      if (window.grecaptcha) window.grecaptcha.reset()
+      if (window.grecaptcha?.reset) window.grecaptcha.reset()
       setStatus('error')
     }
   }
@@ -395,7 +410,7 @@ function MessageForm() {
     setValues({ name: '', email: '', phone: '', company: '', subject: '', message: '' })
     setTrap('')
     setCaptchaToken('')
-    if (window.grecaptcha) window.grecaptcha.reset()
+    if (window.grecaptcha?.reset) window.grecaptcha.reset()
     setErrors({})
   }
 
@@ -537,7 +552,7 @@ function MessageForm() {
               </div>
             </div>
 
-            {/* Google reCAPTCHA — hidden when disabled by config */}
+            {/* Old v2 checkbox widget (replaced by invisible reCAPTCHA Enterprise on submit):
             {CAPTCHA_ENABLED && (
               <div className="mt-8 max-w-[320px]">
                 <GoogleCaptcha
@@ -549,6 +564,7 @@ function MessageForm() {
                 {errors.robot && <p id="c-robot-err" className="mt-2 text-[13px] text-red-500">{errors.robot}</p>}
               </div>
             )}
+            */}
 
             <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="max-w-xs text-[12.5px] leading-relaxed text-muted">
