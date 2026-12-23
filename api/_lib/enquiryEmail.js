@@ -11,8 +11,10 @@ function formatTimestamp(date) {
 }
 
 export function buildSubject(enquiry, mailConfig) {
-  const topic = enquiry.services.length ? enquiry.services.join(', ') : 'General';
-  return `${mailConfig.subjectPrefix}: ${topic} ${DASH} ${enquiry.name}`;
+  const selected = enquiry.services.filter((s) => s !== '-');
+  return selected.length
+    ? `${mailConfig.subjectPrefix}: ${selected.join(', ')} ${DASH} ${enquiry.name}`
+    : `${mailConfig.subjectPrefix} ${DASH} ${enquiry.name}`;
 }
 
 function rows(enquiry, meta) {
