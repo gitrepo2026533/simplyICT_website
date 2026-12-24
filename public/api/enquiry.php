@@ -99,8 +99,8 @@ if (strlen($company) > 120) {
 
 if ($message === '') {
     $errors['message'] = 'Message is required.';
-} elseif (strlen($message) < 10) {
-    $errors['message'] = 'Please tell us a little more about what you need.';
+// } elseif (strlen($message) < 10) {
+//     $errors['message'] = 'Please tell us a little more about what you need.';
 } elseif (strlen($message) > 5000) {
     $errors['message'] = 'Message must be 5000 characters or fewer.';
 }
@@ -113,7 +113,8 @@ if (!empty($errors)) {
     http_response_code(422);
     echo json_encode([
         'ok'      => false,
-        'message' => 'Please correct the highlighted fields before submitting.',
+        // 'message' => 'Please correct the highlighted fields before submitting.',
+        'message' => implode(' ', array_values($errors)),
         'errors'  => $errors,
     ]);
     exit;
@@ -126,6 +127,91 @@ if ($honeypot !== '') {
 
 // --- Build email content ---------------------------------------------------
 $config = require __DIR__ . '/mail-config.php';
+
+// --- Verify reCAPTCHA Enterprise -------------------------------------------
+function verify_enterprise_captcha(array $cfg, string $token): bool {
+    if (empty($cfg['recaptcha_enabled'])) {
+        return true;
+    }
+    $projectId = trim((string) ($cfg['recaptcha_project_id'] ?? ''));
+    $apiKey    = trim((string) ($cfg['recaptcha_api_key'] ?? ''));
+    $siteKey   = trim((string) ($cfg['recaptcha_site_key'] ?? ''));
+    $minScore  = (float) ($cfg['recaptcha_min_score'] ?? 0.5);
+
+    if ($projectId === '' || $apiKey === '' || $siteKey === '') {
+        return true;
+    }
+    if ($token === '') {
+        return false;
+    }
+
+    $url = 'https://recaptchaenterprise.googleapis.com/v1/projects/'
+        . rawurlencode($projectId) . '/assessments?key=' . rawurlencode($apiKey);
+    $payload = json_encode([
+        'event' => [
+            'token'          => $token,
+            'siteKey'        => $siteKey,
+            'expectedAction' => 'CONTACT_ENQUIRY',
+        ],
+    ]);
+
+    $response = false;
+    $status = 0;
+
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+            CURLOPT_POSTFIELDS     => $payload,
+        ]);
+        $response = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+    } else {
+        $ctx = stream_context_create([
+            'http' => [
+                'method'  => 'POST',
+                'header'  => "Content-Type: application/json\r\n",
+                'content' => $payload,
+                'timeout' => 15,
+                'ignore_errors' => true,
+            ],
+        ]);
+        $response = @file_get_contents($url, false, $ctx);
+        if (isset($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $m)) {
+            $status = (int) $m[1];
+        }
+    }
+
+    if (!is_string($response) || $status < 200 || $status >= 300) {
+        return false;
+    }
+    $result = json_decode($response, true);
+    if (!is_array($result)) {
+        return false;
+    }
+
+    $valid  = ($result['tokenProperties']['valid'] ?? false) === true;
+    $action = (string) ($result['tokenProperties']['action'] ?? '');
+    $score  = (float) ($result['riskAnalysis']['score'] ?? 0.0);
+
+    return $valid && $action === 'CONTACT_ENQUIRY' && $score >= $minScore;
+}
+
+$recaptchaToken = is_string($body['recaptchaToken'] ?? null) ? trim($body['recaptchaToken']) : '';
+if (!verify_enterprise_captcha($config, $recaptchaToken)) {
+    http_response_code(400);
+    echo json_encode([
+        'ok'      => false,
+        'message' => 'Google reCAPTCHA verification failed. Please try again.',
+    ]);
+    exit;
+}
+
 $reference = bin2hex(random_bytes(16));
 
 $tz = new DateTimeZone('Australia/Brisbane');

@@ -26,11 +26,16 @@ function loadPhpMailConfig() {
     mail_from_name: 'MAIL_FROM_NAME',
     mail_subject_prefix: 'MAIL_SUBJECT_PREFIX',
     brand_name: 'BRAND_NAME',
+    recaptcha_enabled: 'CAPTCHA_ENABLED',
+    recaptcha_site_key: 'RECAPTCHA_SITE_KEY',
+    recaptcha_project_id: 'RECAPTCHA_PROJECT_ID',
+    recaptcha_api_key: 'RECAPTCHA_API_KEY',
+    recaptcha_min_score: 'RECAPTCHA_MIN_SCORE',
   }
 
   const out = {}
   for (const [phpKey, envKey] of Object.entries(map)) {
-    const match = raw.match(new RegExp(`['"]${phpKey}['"]\\s*=>\\s*(?:['"]([^'"]*)['"]|(\\d+))`))
+    const match = raw.match(new RegExp(`['"]${phpKey}['"]\\s*=>\\s*(?:['"]([^'"]*)['"]|(true|false|\\d+(?:\\.\\d+)?))`))
     if (match) out[envKey] = match[1] ?? match[2]
   }
   return out
